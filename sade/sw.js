@@ -12,7 +12,10 @@
   Instagram'dan gelen her şey bu dosyanın dışındadır.
 */
 
-const CACHE = 'abi-kardes-v3';
+// Her klasörün (ana sayfa, /sade/) kendi kaydı vardır; birinin güncellemesi ötekini silmez.
+const KAPSAM = new URL(self.registration.scope).pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'kok';
+const ON_EK = 'abi-kardes-' + KAPSAM + '-';
+const CACHE = ON_EK + 'v4';
 
 // Kurulumda kaydedilenler. Liste eksik kalsa bile ziyaret edilen her dosya ayrıca kaydedilir.
 const SHELL = [
@@ -52,7 +55,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       // Yalnızca bu sitenin eski kayıtları silinir; aynı adresi paylaşan başka sitelere dokunulmaz.
       .then((keys) =>
-        Promise.all(keys.filter((key) => key.startsWith('abi-kardes-') && key !== CACHE).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key !== CACHE && (key.startsWith(ON_EK) || /^abi-kardes-v\d+$/.test(key))).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );

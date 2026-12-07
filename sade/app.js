@@ -27,6 +27,7 @@
   const kopyalananlar = new Set();
   // Sekme açık unutulursa eski işaretler bir sonraki bağışta yanıltmasın: yarım saat sonra silinir.
   const ILERLEME_OMRU = 30 * 60 * 1000;
+  let sonKopyalama = 0;
 
   function ilerlemeyiOku() {
     try {
@@ -34,6 +35,7 @@
       const yas = kayit ? Date.now() - Number(kayit.t) : -1;
       if (kayit && Array.isArray(kayit.k) && yas >= 0 && yas < ILERLEME_OMRU) {
         for (const ad of kayit.k) kopyalananlar.add(String(ad));
+        sonKopyalama = Number(kayit.t);
       }
     } catch (hata) {
       /* Depo kapalı ya da bozuk: ilerleme yalnızca bu açılışta tutulur. */
@@ -62,16 +64,35 @@
   function kopyalandiIsaretle(satir) {
     if (!satir.dataset.ad) return;
     kopyalananlar.add(satir.dataset.ad);
+    sonKopyalama = Date.now();
     try {
-      window.sessionStorage.setItem(ILERLEME_ANAHTARI, JSON.stringify({ t: Date.now(), k: Array.from(kopyalananlar) }));
+      window.sessionStorage.setItem(ILERLEME_ANAHTARI, JSON.stringify({ t: sonKopyalama, k: Array.from(kopyalananlar) }));
     } catch (hata) {
       /* Depoya yazılamadı: ilerleme yine de ekranda görünür. */
     }
     ilerlemeyiGoster();
   }
 
+  // Sekme arka planda açık kaldıysa (ya da tarayıcı sayfayı hafızadan geri getirdiyse) eski işaretler
+  // sayfaya dönüldüğünde silinir.
+  function eskiyseSil() {
+    const yas = Date.now() - sonKopyalama;
+    if (!kopyalananlar.size || (yas >= 0 && yas < ILERLEME_OMRU)) return;
+    kopyalananlar.clear();
+    try {
+      window.sessionStorage.removeItem(ILERLEME_ANAHTARI);
+    } catch (hata) {
+      /* Depo kapalı. */
+    }
+    ilerlemeyiGoster();
+  }
+
   ilerlemeyiOku();
   ilerlemeyiGoster();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') eskiyseSil();
+  });
+  window.addEventListener('pageshow', eskiyseSil);
 
   // Önce tarayıcının pano API'si denenir. Reddederse ya da hiç yanıt vermezse (bazı uygulama içi
   // tarayıcılar izin sorusunda takılı kalır) eski yönteme geçilir; kullanıcı yanıtsız kalmaz.
@@ -156,6 +177,11 @@
     durumlariTemizle();
 
     if (oldu) {
+      // Panoda artık bu satırın değeri var: paylaş düğmesindeki "Bilgiler kopyalandı" yazısı kalkar.
+      if (paylasMetni && paylasMetni.dataset.ilk) {
+        window.clearTimeout(paylasZamanlayicisi);
+        paylasMetni.textContent = paylasMetni.dataset.ilk;
+      }
       const secim = window.getSelection && window.getSelection();
       if (secim) secim.removeAllRanges();
       durumuAyarla(satir, 'tamam');
@@ -240,7 +266,7 @@
   function sayfaAdresi() {
     const { protocol, hostname, origin, pathname } = window.location;
     if (protocol !== 'https:' || hostname === 'localhost' || /^[\d.]+$/.test(hostname)) return '';
-    return origin + pathname;
+    return origin + pathname.replace(/index\.html$/, '');
   }
 
   function paylasYazisiniDegistir(metin) {
@@ -250,7 +276,7 @@
     paylasMetni.textContent = metin;
     paylasZamanlayicisi = window.setTimeout(() => {
       paylasMetni.textContent = paylasMetni.dataset.ilk;
-      if (duyuru) duyuru.textContent = '';
+      if (duyuru && /Bağış bilgilerinin|Paylaşılamadı/.test(duyuru.textContent)) duyuru.textContent = '';
     }, ONAY_SURESI);
   }
 
@@ -270,6 +296,8 @@
         }
       }
       const oldu = await kopyala(metin);
+      // Panoda artık tüm metin var: satırlardaki "IBAN kopyalandı" onayı yanıltmasın.
+      if (oldu) durumlariTemizle();
       paylasYazisiniDegistir(oldu ? 'Bilgiler kopyalandı' : 'Paylaşılamadı');
       duyur(oldu ? 'Bağış bilgilerinin tamamı kopyalandı.' : 'Paylaşılamadı. Bilgileri tek tek kopyalayabilirsiniz.');
     });
@@ -370,10 +398,13 @@
   // Sayfa "#videolar" gibi bir ekle açıldıysa: videolar sonradan geldiği için tarayıcının ilk atlayışı
   // yanlış yere düşer. Liste kurulunca, kullanıcı kendisi kaydırmadıysa, bölüme yeniden gidilir.
   let elleKaydirildi = false;
-  for (const tur of ['wheel', 'touchmove', 'keydown']) {
+  for (const tur of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
     window.addEventListener(tur, () => { elleKaydirildi = true; }, { passive: true, once: true });
   }
-  const ilkHedef = /^#[a-z]+$/.test(window.location.hash) ? document.getElementById(window.location.hash.slice(1)) : null;
+  // Yalnızca yeni açılışta: yenilemede ya da geri gelişte tarayıcının hatırladığı yer korunur.
+  const gezinme = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  const tazeAcilis = !gezinme || gezinme.type === 'navigate';
+  const ilkHedef = tazeAcilis && /^#[a-z]+$/.test(window.location.hash) ? document.getElementById(window.location.hash.slice(1)) : null;
   function ilkHedefeGit() {
     if (!ilkHedef || !ilkHedef.dataset.bolum || elleKaydirildi) return;
     ilkHedef.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -401,6 +432,7 @@
         if (!hedef) return;
         olay.preventDefault();
         sabitSekme = sekme.dataset.menu;
+        elleKaydirildi = true;
         etkinSekmeyiAyarla(sabitSekme);
         sabitiErtele();
         // İlk sekme her zaman sayfanın en başına (logoya) götürür.
@@ -445,7 +477,9 @@
       else degerler.removeAttribute('tabindex');
     };
     odakAyarla();
-    window.addEventListener('resize', odakAyarla);
+    if ('ResizeObserver' in window) new ResizeObserver(odakAyarla).observe(degerler);
+    else window.addEventListener('resize', odakAyarla);
+    window.addEventListener('load', odakAyarla, { once: true });
   }
 
   if (degerler && degerNoktalari.length) {
@@ -602,7 +636,6 @@
       return;
     }
 
-    delete oge.dataset.engelli;
     oge.dataset.durum = 'yukleniyor';
     window.clearTimeout(beklemeZamanlayicilari.get(oge));
     for (const eski of oge.querySelectorAll('blockquote, iframe')) eski.remove();
@@ -635,6 +668,8 @@
 
     oynaticiBetiginiYukle()
       .then(() => {
+        // Küçük kart, oynatıcı betiği gerçekten geldiğinde büyür; ağ her değiştiğinde sayfa zıplamaz.
+        delete oge.dataset.engelli;
         if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
       })
       .catch(() => {
