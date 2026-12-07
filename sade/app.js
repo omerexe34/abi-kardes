@@ -367,6 +367,19 @@
     etkinSekmeyiAyarla(etkin.dataset.bolum);
   }
 
+  // Sayfa "#videolar" gibi bir ekle açıldıysa: videolar sonradan geldiği için tarayıcının ilk atlayışı
+  // yanlış yere düşer. Liste kurulunca, kullanıcı kendisi kaydırmadıysa, bölüme yeniden gidilir.
+  let elleKaydirildi = false;
+  for (const tur of ['wheel', 'touchmove', 'keydown']) {
+    window.addEventListener(tur, () => { elleKaydirildi = true; }, { passive: true, once: true });
+  }
+  const ilkHedef = /^#[a-z]+$/.test(window.location.hash) ? document.getElementById(window.location.hash.slice(1)) : null;
+  function ilkHedefeGit() {
+    if (!ilkHedef || !ilkHedef.dataset.bolum || elleKaydirildi) return;
+    ilkHedef.scrollIntoView({ behavior: 'auto', block: 'start' });
+    etkinSekmeyiAyarla(ilkHedef.dataset.bolum);
+  }
+
   let kaydirmaBekliyor = false;
   function kaydirildi() {
     if (kaydirmaBekliyor) return;
@@ -579,6 +592,7 @@
       return;
     }
 
+    delete oge.dataset.engelli;
     oge.dataset.durum = 'yukleniyor';
     window.clearTimeout(beklemeZamanlayicilari.get(oge));
     for (const eski of oge.querySelectorAll('blockquote, iframe')) eski.remove();
@@ -614,7 +628,11 @@
         if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
       })
       .catch(() => {
-        if (oge.dataset.durum === 'yukleniyor') oge.dataset.durum = 'acilamadi';
+        // Instagram'ın betiği hiç gelmedi (engellenmiş): oynatıcı gelmeyecek, kart küçülür.
+        if (oge.dataset.durum === 'yukleniyor') {
+          oge.dataset.durum = 'acilamadi';
+          oge.dataset.engelli = '';
+        }
       });
   }
 
@@ -691,6 +709,7 @@
 
     liste.hidden = false;
     goster(adim);
+    ilkHedefeGit();
 
     if (dahaFazla) {
       dahaFazla.addEventListener('click', () => {

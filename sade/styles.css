@@ -420,6 +420,11 @@ svg {
   display: inline-block;
 }
 
+/* Ekran okuyucu için: kopyalanmış satırın etiketi "IBAN kopyalandı" diye okunur. */
+.satir:not([data-kopyalandi]) .satir__kopyalandi {
+  display: none;
+}
+
 .kart ::selection {
   background: var(--kart-odak);
   color: var(--murekkep);
@@ -1234,6 +1239,31 @@ svg {
   right: 0;
   bottom: 0;
   left: 0;
+}
+
+/* Instagram hiç yüklenemiyorsa (engellenmiş ya da bağlantı yok) kart küçülür: koca gri bir alan
+   yerine kısa bir not ve bağlantı kalır. */
+.video[data-engelli]::before,
+.video[data-durum="cevrimdisi"]::before {
+  padding-top: 0;
+}
+
+.video[data-engelli] .video__yer,
+.video[data-durum="cevrimdisi"] .video__yer {
+  grid-template-rows: auto;
+}
+
+.video[data-engelli] .video__ust,
+.video[data-engelli] .video__orta,
+.video[data-durum="cevrimdisi"] .video__ust,
+.video[data-durum="cevrimdisi"] .video__orta {
+  display: none;
+}
+
+.video[data-engelli] .video__alt,
+.video[data-durum="cevrimdisi"] .video__alt {
+  padding-top: 14px;
+  padding-bottom: 10px;
 }
 
 /* Instagram kendi çerçevesine satır içi stil yazar; yalnızca dış kutusu sayfaya uydurulur. */
