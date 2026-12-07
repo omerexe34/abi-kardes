@@ -438,12 +438,22 @@
   const degerler = document.querySelector('[data-degerler]');
   const degerNoktalari = Array.from(document.querySelectorAll('[data-deger-noktalari] i'));
 
+  // Liste yalnızca yana kaydığında klavye durağıdır; kartlar yan yana ya da alt altaysa değildir.
+  if (degerler) {
+    const odakAyarla = () => {
+      if (degerler.scrollWidth > degerler.clientWidth + 1) degerler.tabIndex = 0;
+      else degerler.removeAttribute('tabindex');
+    };
+    odakAyarla();
+    window.addEventListener('resize', odakAyarla);
+  }
+
   if (degerler && degerNoktalari.length) {
     let noktaBekliyor = false;
     const noktalariGuncelle = () => {
       noktaBekliyor = false;
       const kartlar = Array.from(degerler.children);
-      const sol = degerler.getBoundingClientRect().left;
+      const sol = degerler.getBoundingClientRect().left + (parseFloat(window.getComputedStyle(degerler).paddingLeft) || 0);
       let etkin = 0;
       let enYakin = Infinity;
       kartlar.forEach((kart, i) => {
@@ -477,7 +487,7 @@
   const alanDugmesi = document.querySelector('[data-alanlar-dugme]');
   const ILK_ALAN_SAYISI = 5;
 
-  if (alanListesi && alanDugmesi && !(window.matchMedia && window.matchMedia('(min-width: 1000px)').matches)) {
+  if (alanListesi && alanDugmesi && !(window.matchMedia && window.matchMedia('(min-width: 1208px)').matches)) {
     const gizlenenler = Array.from(alanListesi.children).slice(ILK_ALAN_SAYISI);
     if (gizlenenler.length) {
       for (const alan of gizlenenler) alan.hidden = true;

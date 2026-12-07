@@ -36,6 +36,7 @@
   --altin: #a8730f;         /* derneğin kendi görsellerindeki altın: yalnızca Hakkımızda bölümünün vurgusu */
   --altin-acik: #f1c56b;
   --altin-zemin: #fbf4e3;
+  --altin-yazi: #8f610b;    /* altın yazılar: beyazda 5,2:1 */
 
   --kart-etiket: #c3d6ee;   /* lacivert üstünde etiketler */
   --kart-onay: #6fe3b0;     /* lacivert üstünde "kopyalandı" işareti */
@@ -172,7 +173,8 @@ svg {
 
 .menu__liste {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* "Hakkımızda" en uzun etiket: sütunu biraz daha geniş. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.1fr);
   max-width: var(--sutun);
   margin: 0 auto;
   list-style: none;
@@ -732,7 +734,7 @@ svg {
   max-width: var(--sutun);
   min-height: 3rem;
   margin: 16px auto 0;
-  padding: 0 1rem;
+  padding: 0.5rem 1rem;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--baglanti);
   background: var(--kagit);
@@ -845,8 +847,8 @@ svg {
   margin: 0 auto 22px;
 }
 
-.amac h2 {
-  color: var(--altin);
+.amac h3 {
+  color: var(--altin-yazi);
   font-size: var(--y-etiket);
   font-weight: 700;
   line-height: 1.3;
@@ -857,7 +859,7 @@ svg {
 .amac__soz {
   margin-top: 10px;
   color: var(--lacivert);
-  font-size: clamp(1.625rem, 7.4vw, 2rem);
+  font-size: clamp(1.5rem, 7.4vw, 2rem);
   font-weight: 800;
   line-height: 1.16;
   letter-spacing: -0.02em;
@@ -884,16 +886,13 @@ svg {
 
 .degerler {
   display: flex;
-  max-width: calc(var(--sutun) + 2 * var(--bosluk));
-  margin: 0 auto;
-  /* Kartlar ekranın kenarına kadar kayar, ilk kart içerikle aynı hizada başlar. */
-  margin-right: calc(-1 * var(--bosluk));
-  margin-left: calc(-1 * var(--bosluk));
-  padding: 6px var(--bosluk) 22px;
+  /* Kartlar ekranın kenarına kadar kayar; ilk kart her genişlikte sayfanın sol ekseninde başlar. */
+  margin: 0 calc(-1 * var(--bosluk));
+  padding: 6px max(var(--bosluk), calc((100% - var(--sutun)) / 2 + var(--bosluk))) 22px;
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x mandatory;
-  scroll-padding-left: var(--bosluk);
+  scroll-padding-left: max(var(--bosluk), calc((100% - var(--sutun)) / 2));
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -957,6 +956,7 @@ svg {
 
 .ilke h3 {
   margin: 18px 0 0;
+  overflow-wrap: anywhere;
   color: var(--murekkep);
   font-size: 1rem;
   font-weight: 700;
@@ -993,7 +993,7 @@ svg {
   height: 8px;
   margin: 0 4px;
   border-radius: 50%;
-  background: #d9c79a;
+  background: #b89a55;
   transition: background-color 0.2s ease, width 0.2s ease;
 }
 
@@ -1001,6 +1001,28 @@ svg {
   width: 22px;
   border-radius: 4px;
   background: var(--altin);
+}
+
+/* Fareyle kullanılan dar pencerelerde yana kaydırma zordur: kartlar alt alta durur. */
+@media (hover: hover) and (pointer: fine) and (max-width: 999px) {
+  .degerler {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-width: var(--sutun);
+    margin: 0 auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .ilke {
+    max-width: none;
+    margin: 0;
+  }
+
+  .degerler__noktalar {
+    display: none;
+  }
 }
 
 /* Çalışma alanları: numaralı satırlar; dokununca açıklaması açılır. */
@@ -1040,7 +1062,7 @@ svg {
 .alan__no {
   flex: none;
   width: 2.25rem;
-  color: var(--altin);
+  color: var(--altin-yazi);
   font-size: var(--y-etiket);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1427,6 +1449,12 @@ svg {
     margin-left: 16px;
   }
 
+  .bolum--hakkimizda .cizgili {
+    width: 100%;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
   /* İki satırlık onay yazısı dar ekranda da düğmeyi büyütmesin. */
   .dugme {
     padding-right: 0.75rem;
@@ -1637,11 +1665,8 @@ svg {
     font-size: 2.125rem;
   }
 
-  .alanlar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 32px;
-    align-items: start;
+  .bolum--hakkimizda .cizgili {
+    max-width: none;
   }
 
   .degerler {
@@ -1718,7 +1743,14 @@ svg {
 }
 
 /* İki video sütununun sığdığı genişlikte üç kart yan yana durur. */
-@media (min-width: 1232px) {
+@media (min-width: 1208px) {
+  /* Satırlar iki sütunda; açılan satırın yanındaki hücre de aynı boyda kalır, çizgiler hizalı. */
+  .alanlar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
   .degerler {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1728,8 +1760,8 @@ svg {
   }
 
   .ilke h3 {
-    font-size: 0.9375rem;
-    letter-spacing: 0.12em;
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
   }
 
   .ilke p {
@@ -1811,6 +1843,10 @@ svg {
 
   .video__orta::before {
     forced-color-adjust: none;
+  }
+
+  .degerler__noktalar i {
+    background: CanvasText;
   }
 
   .degerler__noktalar i.dolu {

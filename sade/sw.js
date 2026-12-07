@@ -12,7 +12,7 @@
   Instagram'dan gelen her şey bu dosyanın dışındadır.
 */
 
-const CACHE = 'abi-kardes-v2';
+const CACHE = 'abi-kardes-v3';
 
 // Kurulumda kaydedilenler. Liste eksik kalsa bile ziyaret edilen her dosya ayrıca kaydedilir.
 const SHELL = [
