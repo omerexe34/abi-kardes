@@ -40,7 +40,7 @@ self.addEventListener('install', (event) => {
       .open(CACHE)
       .then((cache) =>
         // Tek bir dosya eksik diye kurulumun tamamı başarısız olmasın.
-        Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => {})))
+        Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'no-cache' })).catch(() => {})))
       )
       .then(() => self.skipWaiting())
   );
@@ -125,7 +125,8 @@ async function networkFirst(event) {
 
 async function cachedThenRefresh(event) {
   const key = cacheKey(event.request);
-  const network = fetchAndSave(event, key);
+  // Tarayıcının kendi önbelleği atlanır; yoksa değişen bir logo günlerce eski kalabilir.
+  const network = fetchAndSave(event, key, { cache: 'no-cache' });
   network.catch(() => {});
   const cached = await fromCache(key);
   return cached || network;

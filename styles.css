@@ -184,7 +184,10 @@ svg {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: var(--menu-boy);
+  min-width: 0;
+  /* Yazı büyütülürse sekme uzar; etiketler birbirine girmez, sığmayan kısalır. */
+  min-height: var(--menu-boy);
+  padding: 2px;
   color: var(--soluk);
   font-size: var(--y-kucuk);
   font-weight: 600;
@@ -199,7 +202,14 @@ svg {
   height: 1.5rem;
 }
 
-/* Etkin sekmede simge, açık mavi bir hapın içinde durur. */
+.menu__oge > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Etkin sekmede simge, lacivert bir hapın içinde beyaz durur. */
 .menu__hap {
   display: grid;
   place-items: center;
@@ -207,7 +217,7 @@ svg {
   height: 1.875rem;
   margin-bottom: 0.1875rem;
   border-radius: 999px;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .menu__oge:focus-visible {
@@ -220,7 +230,8 @@ svg {
 }
 
 .menu__oge[aria-current] .menu__hap {
-  background: #d9e8f9;
+  background: var(--lacivert);
+  color: #fff;
 }
 
 /* ───── Üst alan: derneğin logosu ve kendi sözü ───── */
@@ -246,7 +257,7 @@ svg {
 .kahraman__alt,
 .kart,
 .paylas {
-  animation: belir 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: belir 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 .kahraman__soz {
@@ -281,7 +292,7 @@ svg {
 .kahraman__soz {
   margin-top: 14px;
   color: var(--lacivert);
-  font-size: 1.125rem;
+  font-size: clamp(1rem, 4.8vw, 1.125rem);
   font-weight: 600;
   line-height: 1.3;
   text-wrap: balance;
@@ -290,7 +301,7 @@ svg {
 .kahraman__alt {
   margin-top: 4px;
   color: var(--soluk);
-  font-size: var(--y-etiket);
+  font-size: clamp(0.8125rem, 4vw, 0.9375rem);
   line-height: 1.4;
   text-wrap: balance;
 }
@@ -332,14 +343,15 @@ svg {
   right: -76px;
   width: 270px;
   height: 270px;
-  background: radial-gradient(closest-side, rgba(56, 165, 240, 0.5), rgba(56, 165, 240, 0));
+  background: radial-gradient(closest-side, rgba(56, 165, 240, 0.4), rgba(56, 165, 240, 0));
 }
 
+/* Halka kartın boş sağ alt köşesinde durur; yazıların ve ilerleme noktalarının altından geçmez. */
 .kart::after {
-  top: -52px;
-  right: 46px;
-  width: 124px;
-  height: 124px;
+  right: -36px;
+  bottom: -62px;
+  width: 132px;
+  height: 132px;
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -363,7 +375,7 @@ svg {
 
 .kart__not {
   margin: 6px 0 16px;
-  color: var(--kart-etiket);
+  color: #dce8f7;
   font-size: var(--y-etiket);
   line-height: 1.4;
   text-wrap: balance;
@@ -513,10 +525,65 @@ svg {
   user-select: none;
 }
 
+/* Yeni tarayıcılarda grup sayısı kutunun genişliğine göre belirlenir: her zaman dört, yazı çok
+   büyükse üç ya da iki; geniş kartta beşe çıkıp ikinci satırda boşluk bırakmaz. Eski tarayıcılar
+   yukarıdaki esnek düzeni kullanır. */
+@supports (container-type: inline-size) {
+  .satir .iban {
+    container-type: inline-size;
+  }
+
+  .iban__gruplar {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-between;
+    gap: 0 0.36em;
+  }
+
+  .g--bos {
+    display: none;
+  }
+
+  @container (max-width: 12.3em) {
+    .iban__gruplar {
+      grid-template-columns: repeat(3, max-content);
+    }
+  }
+
+  @container (max-width: 9.15em) {
+    .iban__gruplar {
+      grid-template-columns: repeat(2, max-content);
+    }
+  }
+
+  /* Yazı çok büyütülmüşse "Kopyala" düğmesi değerin yanına sığmaz; altına iner. */
+  .dekont {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 12em) {
+    .satir:not(.satir--iban) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "etiket"
+        "deger"
+        "eylem";
+    }
+
+    .satir:not(.satir--iban) .eylem {
+      margin-top: 10px;
+    }
+
+    .satir:not(.satir--iban) .kopya {
+      width: 100%;
+    }
+  }
+}
+
 /* Kopyalama başarısız olursa IBAN boşluksuz tek parça gösterilir ve seçilir. */
 .iban__duz {
   display: block;
-  font-size: min(1.0625rem, 4.5vw);
+  font-size: min(1.0625rem, 4.2vw);
   letter-spacing: 0.01em;
   overflow-wrap: anywhere;
 }
@@ -564,8 +631,8 @@ svg {
 }
 
 @keyframes ciz {
-  to {
-    stroke-dashoffset: 0;
+  from {
+    stroke-dashoffset: 24;
   }
 }
 
@@ -574,9 +641,9 @@ svg {
 }
 
 .satir[data-durum="tamam"] .dugme .ikon--tamam {
+  /* Durağan hali görünürdür; hareket kapalıysa işaret çizilmeden, hemen görünür. */
   stroke-dasharray: 24;
-  stroke-dashoffset: 24;
-  animation: ciz 0.3s 0.1s ease-out forwards;
+  animation: ciz 0.3s 0.1s ease-out backwards;
 }
 
 /* Paylaş: kartın altında sade bir metin düğmesi. */
@@ -691,9 +758,14 @@ svg {
   }
 
   .cizgili:hover,
-  .paylas:hover,
-  .takip:hover {
+  .paylas:hover {
     background: #eef4fa;
+  }
+
+  .takip:hover {
+    background:
+      linear-gradient(#eef4fa, #eef4fa) padding-box,
+      linear-gradient(45deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%) border-box;
   }
 
   .menu__oge:hover {
@@ -1013,6 +1085,7 @@ svg {
 
 .bolum__bas {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   max-width: var(--sutun);
@@ -1020,6 +1093,7 @@ svg {
 }
 
 .bolum__bas h2 {
+  margin-right: 12px;
   font-size: var(--y-baslik);
   font-weight: 700;
   line-height: 1.2;
@@ -1030,10 +1104,10 @@ svg {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  margin-left: 12px;
   font-size: var(--y-etiket);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .bolum__baglanti .ikon {
@@ -1225,16 +1299,20 @@ svg {
   min-height: 4.75rem;
   margin: 0 auto;
   padding: 0.875rem 1rem;
-  border: 1px solid var(--cizgi);
+  /* Instagram'ın hikâye halkası: kartın kenarı Instagram'ın kendi renk geçişidir. */
+  border: 2px solid transparent;
   border-radius: 16px;
-  background: var(--kagit);
+  background:
+    linear-gradient(var(--kagit), var(--kagit)) padding-box,
+    linear-gradient(45deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%) border-box;
   color: var(--murekkep);
   text-decoration: none;
-  transition: background-color 0.15s ease;
 }
 
 .takip:active {
-  background: #dce8f4;
+  background:
+    linear-gradient(#dce8f4, #dce8f4) padding-box,
+    linear-gradient(45deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%) border-box;
 }
 
 .takip__simge {
@@ -1319,6 +1397,20 @@ svg {
     margin-left: 16px;
   }
 
+  /* İki satırlık onay yazısı dar ekranda da düğmeyi büyütmesin. */
+  .dugme {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  .dugme .ikon {
+    margin-right: 0.5rem;
+  }
+
+  .dugme small {
+    font-size: 0.875rem;
+  }
+
   .video::before {
     padding-top: var(--boy, calc(125% + 210px));
   }
@@ -1339,6 +1431,26 @@ svg {
     border-right: 0 !important;
     border-left: 0 !important;
     border-radius: 0 !important;
+  }
+}
+
+/* Kısa ve dar ekranlar: üst alan küçülür ki "IBAN'ı kopyala" düğmesi ilk ekranda görünsün. */
+@media (max-width: 374px) and (max-height: 620px) {
+  .kahraman {
+    padding-top: calc(14px + env(safe-area-inset-top));
+    padding-bottom: 14px;
+  }
+
+  .kahraman img {
+    height: 84px;
+  }
+
+  .kahraman__soz {
+    margin-top: 10px;
+  }
+
+  .kahraman__alt {
+    display: none;
   }
 }
 
@@ -1398,6 +1510,7 @@ svg {
 
   .menu__oge {
     flex-direction: row;
+    min-height: 0;
     height: 2.75rem;
     padding: 0 0.875rem;
     border-radius: 10px;
@@ -1417,6 +1530,7 @@ svg {
 
   .menu__oge[aria-current] .menu__hap {
     background: none;
+    color: inherit;
   }
 
   .menu__oge:focus-visible {
@@ -1556,7 +1670,20 @@ svg {
   }
 
   .takip {
+    max-width: none;
     margin: 0;
+  }
+}
+
+/* İki video sütununun sığmadığı masaüstü genişliklerinde içerik ortada dar bir blok olur. */
+@media (min-width: 1000px) and (max-width: 1207px) {
+  .govde {
+    grid-template-columns: 380px minmax(0, 528px);
+    justify-content: center;
+  }
+
+  .menu {
+    padding: 0 max(32px, calc((100% - 956px) / 2));
   }
 }
 
@@ -1587,6 +1714,41 @@ svg {
   }
 }
 
+/* Alçak dizüstü pencereleri: kart sıkışır ama ekranda sabit kalır. */
+@media (min-width: 1000px) and (min-height: 620px) and (max-height: 699px) {
+  .bagis {
+    position: sticky;
+    top: 4.75rem;
+  }
+
+  .kart {
+    padding-top: 18px;
+  }
+
+  .kart__not {
+    margin-bottom: 10px;
+  }
+
+  .satir {
+    padding: 9px 0 10px;
+  }
+
+  .satir--iban {
+    padding: 0 0 14px;
+  }
+
+  .dugme {
+    min-height: 3.25rem;
+    padding-top: 0.3125rem;
+    padding-bottom: 0.3125rem;
+  }
+
+  .paylas {
+    min-height: 2.75rem;
+    margin-top: 4px;
+  }
+}
+
 /* Yüksek karşıtlık kipinde gölgeyle çizilen çerçeveler kaybolur; gerçek kenarlık verilir. */
 @media (forced-colors: active) {
   .kart,
@@ -1598,6 +1760,23 @@ svg {
 
   .menu__oge[aria-current] .menu__hap {
     border: 1px solid Highlight;
+  }
+
+  .kart::after {
+    display: none;
+  }
+
+  .satir__tik {
+    color: CanvasText;
+  }
+
+  .ilerleme__noktalar i {
+    border: 1.5px solid CanvasText;
+  }
+
+  .ilerleme__noktalar i.dolu {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 
   .video__orta::before {

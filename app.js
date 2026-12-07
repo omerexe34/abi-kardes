@@ -25,11 +25,16 @@
   const ILERLEME_ANAHTARI = 'abi-kardes-kopyalanan';
   const ilerlemeMetni = document.querySelector('[data-ilerleme-metni]');
   const kopyalananlar = new Set();
+  // Sekme açık unutulursa eski işaretler bir sonraki bağışta yanıltmasın: yarım saat sonra silinir.
+  const ILERLEME_OMRU = 30 * 60 * 1000;
 
   function ilerlemeyiOku() {
     try {
-      const kayit = JSON.parse(window.sessionStorage.getItem(ILERLEME_ANAHTARI) || '[]');
-      if (Array.isArray(kayit)) for (const ad of kayit) kopyalananlar.add(String(ad));
+      const kayit = JSON.parse(window.sessionStorage.getItem(ILERLEME_ANAHTARI) || 'null');
+      const yas = kayit ? Date.now() - Number(kayit.t) : -1;
+      if (kayit && Array.isArray(kayit.k) && yas >= 0 && yas < ILERLEME_OMRU) {
+        for (const ad of kayit.k) kopyalananlar.add(String(ad));
+      }
     } catch (hata) {
       /* Depo kapalı ya da bozuk: ilerleme yalnızca bu açılışta tutulur. */
     }
@@ -49,16 +54,16 @@
       if (nokta) nokta.classList.toggle('dolu', tamam);
     }
     if (!ilerlemeMetni) return;
-    if (sayi === 0) ilerlemeMetni.textContent = 'Henüz bir bilgi kopyalanmadı.';
+    if (sayi === 0) ilerlemeMetni.textContent = 'Henüz hiçbir bilgi kopyalanmadı.';
     else if (sayi === satirlar.length) ilerlemeMetni.textContent = 'Üç bilgi de kopyalandı.';
-    else ilerlemeMetni.textContent = `Üç bilgiden ${sayi} tanesi kopyalandı.`;
+    else ilerlemeMetni.textContent = sayi === 1 ? 'Üç bilgiden biri kopyalandı.' : 'Üç bilgiden ikisi kopyalandı.';
   }
 
   function kopyalandiIsaretle(satir) {
     if (!satir.dataset.ad) return;
     kopyalananlar.add(satir.dataset.ad);
     try {
-      window.sessionStorage.setItem(ILERLEME_ANAHTARI, JSON.stringify(Array.from(kopyalananlar)));
+      window.sessionStorage.setItem(ILERLEME_ANAHTARI, JSON.stringify({ t: Date.now(), k: Array.from(kopyalananlar) }));
     } catch (hata) {
       /* Depoya yazılamadı: ilerleme yine de ekranda görünür. */
     }
@@ -245,27 +250,28 @@
     paylasMetni.textContent = metin;
     paylasZamanlayicisi = window.setTimeout(() => {
       paylasMetni.textContent = paylasMetni.dataset.ilk;
+      if (duyuru) duyuru.textContent = '';
     }, ONAY_SURESI);
   }
 
   if (paylasDugmesi) {
     paylasDugmesi.addEventListener('click', async () => {
       const adres = sayfaAdresi();
+      // Adres metnin içine yazılır: bazı uygulamalar ayrı verilen bağlantıyı alıp metni (IBAN'ı) atar.
+      const metin = adres ? `${PAYLASIM}\n\n${adres}` : PAYLASIM;
       if (navigator.share) {
         try {
-          const veri = { title: PAYLASIM_BASLIGI, text: PAYLASIM };
-          if (adres) veri.url = adres;
-          await navigator.share(veri);
+          await navigator.share({ title: PAYLASIM_BASLIGI, text: metin });
           return;
         } catch (hata) {
-          // Kullanıcı pencereyi kapattıysa hiçbir şey yapma.
-          if (hata && hata.name === 'AbortError') return;
+          // Pencere kapatıldıysa ya da zaten açıksa (çift dokunuş) hiçbir şey yapma.
+          if (hata && (hata.name === 'AbortError' || hata.name === 'InvalidStateError')) return;
           /* Paylaşım penceresi açılamadı: bilgileri kopyalamaya geç. */
         }
       }
-      const oldu = await kopyala(adres ? `${PAYLASIM}\n\n${adres}` : PAYLASIM);
+      const oldu = await kopyala(metin);
       paylasYazisiniDegistir(oldu ? 'Bilgiler kopyalandı' : 'Paylaşılamadı');
-      if (oldu) duyur('Bağış bilgilerinin tamamı kopyalandı.');
+      duyur(oldu ? 'Bağış bilgilerinin tamamı kopyalandı.' : 'Paylaşılamadı. Bilgileri tek tek kopyalayabilirsiniz.');
     });
   }
 
@@ -295,12 +301,16 @@
       if (!yuklemeIstegi) return;
       const istek = yuklemeIstegi;
       yuklemeIstegi = null;
-      yukleDugmesi.hidden = true;
       try {
         await istek.prompt();
+        await istek.userChoice;
       } catch (hata) {
         /* Pencere açılamadı; düğme bir sonraki izinde yeniden görünür. */
       }
+      // Pencere kapandıktan sonra gizlenir: çift dokunuş alttaki bağlantıya denk gelmez.
+      const odaktaydi = document.activeElement === yukleDugmesi;
+      yukleDugmesi.hidden = true;
+      if (odaktaydi && sekmeler[0]) sekmeler[0].focus({ preventScroll: true });
     });
   }
 
@@ -324,9 +334,27 @@
     }
   }
 
+  // Bir sekmeye dokunulduğunda o sekme, başlattığı kaydırma bitene kadar etkin kalır; kaydırma
+  // sırasında aradaki bölümler yanıp sönmez, sayfa sonu kuralı da dokunulan sekmeyi ezmez.
+  let sabitSekme = null;
+  let sabitZamanlayici = 0;
+  function sabitiBirak() {
+    sabitSekme = null;
+    window.clearTimeout(sabitZamanlayici);
+  }
+  function sabitiErtele() {
+    window.clearTimeout(sabitZamanlayici);
+    sabitZamanlayici = window.setTimeout(sabitiBirak, 200);
+  }
+  for (const tur of ['wheel', 'touchmove', 'keydown']) window.addEventListener(tur, sabitiBirak, { passive: true });
+
   // Ekranın üstten %40'ındaki çizgiyi geçmiş son bölüm etkindir; sayfanın sonunda son bölüm etkindir.
   function etkinBolumuBul() {
     if (!bolumler.length) return;
+    if (sabitSekme) {
+      sabitiErtele();
+      return;
+    }
     const kok = document.documentElement;
     let etkin = bolumler[0];
     if (window.scrollY > 8) {
@@ -359,21 +387,35 @@
         const hedef = document.querySelector(`[data-bolum="${sekme.dataset.menu}"]`);
         if (!hedef) return;
         olay.preventDefault();
+        sabitSekme = sekme.dataset.menu;
+        etkinSekmeyiAyarla(sabitSekme);
+        sabitiErtele();
         // İlk sekme her zaman sayfanın en başına (logoya) götürür.
         const enBasa = hedef === bolumler[0];
         const yumusak = !(hareketAzalt && hareketAzalt.matches);
+        // Klavye ve ekran okuyucu kullanıcıları için odak da bölüme geçer. Kaydırmadan önce: eski
+        // Safari odaklanınca kendisi kaydırır, son sözü aşağıdaki kaydırma söylemeli.
+        hedef.focus({ preventScroll: true });
         if (enBasa) window.scrollTo({ top: 0, behavior: yumusak ? 'smooth' : 'auto' });
         else hedef.scrollIntoView({ behavior: yumusak ? 'smooth' : 'auto', block: 'start' });
-        // Klavye ve ekran okuyucu kullanıcıları için odak da bölüme geçer.
-        hedef.focus({ preventScroll: true });
-        // Geri tuşu sekmeler arasında dolaştırmasın diye geçmişe yeni kayıt eklenmez.
+        // Adrese bölüm eki yazılmaz: sayfa yenilenince videolar gelmeden yanlış yere atlamasın,
+        // geri tuşu da sekmeler arasında dolaşmasın.
         try {
-          window.history.replaceState(null, '', enBasa ? window.location.pathname + window.location.search : sekme.getAttribute('href'));
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
         } catch (hata) {
           /* Adres çubuğu güncellenemedi; gezinme yine de çalışır. */
         }
       });
     }
+  }
+
+  // Üst çubuktaki marka bağlantısı ilk sekmeyle aynı davranır (en başa döner, geçmişe kayıt eklemez).
+  const marka = document.querySelector('.menu__marka');
+  if (marka && sekmeler.length) {
+    marka.addEventListener('click', (olay) => {
+      olay.preventDefault();
+      sekmeler[0].click();
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -631,7 +673,7 @@
     if (!videolar.length) return;
 
     // İki sütunlu geniş ekranda satırlar tam dolsun diye dört, diğerlerinde üç video.
-    const adim = window.matchMedia && window.matchMedia('(min-width: 1232px)').matches ? 4 : 3;
+    const adim = window.matchMedia && window.matchMedia('(min-width: 1208px)').matches ? 4 : 3;
     const ogeler = videolar.map((video, i) => videoOgesi(video, i + 1));
     let gosterilen = 0;
 
@@ -658,7 +700,9 @@
     }
 
     window.addEventListener('online', () => {
-      for (const satir of liste.querySelectorAll('.video[data-durum="cevrimdisi"], .video[data-durum="acilamadi"]')) {
+      // Bağlantı koptuğu sırada yüklenmekte olan video da yeniden denenir.
+      for (const satir of liste.querySelectorAll('.video[data-durum="cevrimdisi"], .video[data-durum="acilamadi"], .video[data-durum="yukleniyor"]')) {
+        if (satir.dataset.durum === 'yukleniyor' && oynaticiGeldiMi(satir)) continue;
         satir.dataset.durum = 'bekliyor';
         videoyuYukle(satir);
       }
