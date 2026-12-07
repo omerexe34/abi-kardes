@@ -33,6 +33,9 @@
   --iskelet: #e3e8f1;
   --baglanti: #0060b0;      /* bağlantılar, beyazda 6,4:1 */
   --onay: #128057;          /* "kopyalandı": beyaz yazıyla 4,9:1 */
+  --altin: #a8730f;         /* derneğin kendi görsellerindeki altın: yalnızca Hakkımızda bölümünün vurgusu */
+  --altin-acik: #f1c56b;
+  --altin-zemin: #fbf4e3;
 
   --kart-etiket: #c3d6ee;   /* lacivert üstünde etiketler */
   --kart-onay: #6fe3b0;     /* lacivert üstünde "kopyalandı" işareti */
@@ -80,7 +83,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, p, dl, dt, dd, ul, blockquote {
+h1, h2, h3, p, dl, dt, dd, ul, ol, blockquote {
   margin: 0;
   padding: 0;
 }
@@ -169,7 +172,7 @@ svg {
 
 .menu__liste {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: var(--sutun);
   margin: 0 auto;
   list-style: none;
@@ -748,10 +751,259 @@ svg {
   min-height: 0;
 }
 
-/* ───── Videolar ───── */
+/* ───── Hakkımızda: vizyon, misyon, temel değerler ─────
+   Telefonda yana kaydırılan üç kart (bir sonraki kartın kenarı görünür, altta üç nokta);
+   geniş ekranda üçü yan yana. Altın vurgu derneğin kendi görsellerinden gelir. */
 .akis {
   min-width: 0;
 }
+
+.bolum--hakkimizda {
+  padding: 34px var(--bosluk) 0;
+}
+
+/* Derneğin amacı: bölümün açılışı, büyük söz ve altında açıklaması. */
+.amac {
+  max-width: var(--sutun);
+  margin: 0 auto 22px;
+}
+
+.amac h2 {
+  color: var(--altin);
+  font-size: var(--y-etiket);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.amac__soz {
+  margin-top: 10px;
+  color: var(--lacivert);
+  font-size: clamp(1.625rem, 7.4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Sözün altında derneğin görsellerindeki altın çizgi. */
+.amac__soz::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 4px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--altin), var(--altin-acik));
+}
+
+.amac__metin {
+  margin-top: 16px;
+  color: var(--murekkep);
+  font-size: var(--y-govde);
+  line-height: 1.6;
+}
+
+.degerler {
+  display: flex;
+  max-width: calc(var(--sutun) + 2 * var(--bosluk));
+  margin: 0 auto;
+  /* Kartlar ekranın kenarına kadar kayar, ilk kart içerikle aynı hizada başlar. */
+  margin-right: calc(-1 * var(--bosluk));
+  margin-left: calc(-1 * var(--bosluk));
+  padding: 6px var(--bosluk) 22px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--bosluk);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.degerler::-webkit-scrollbar {
+  display: none;
+}
+
+.degerler:focus-visible {
+  outline-offset: -3px;
+}
+
+.ilke {
+  position: relative;
+  flex: 0 0 84%;
+  max-width: 400px;
+  margin-right: 12px;
+  padding: 24px 22px 24px;
+  border: 1px solid #ecdcb6;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(165deg, #fffdf8 0%, var(--altin-zemin) 100%);
+  box-shadow: 0 14px 26px -20px rgba(120, 80, 5, 0.55);
+  scroll-snap-align: start;
+}
+
+.ilke:last-child {
+  margin-right: 0;
+}
+
+/* Köşede derneğin görsellerindeki altın yaya gönderme. */
+.ilke::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 220px;
+  height: 220px;
+  border: 1.5px solid var(--altin-acik);
+  border-radius: 50%;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.ilke__simge {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--altin-acik);
+  color: var(--altin);
+}
+
+.ilke__simge .ikon {
+  width: 1.875rem;
+  height: 1.875rem;
+  stroke-width: 1.7;
+}
+
+.ilke h3 {
+  margin: 18px 0 0;
+  color: var(--murekkep);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
+}
+
+/* Başlığın altında kısa altın çizgi. */
+.ilke h3::after {
+  content: "";
+  display: block;
+  width: 2.75rem;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--altin), var(--altin-acik));
+}
+
+.ilke p {
+  margin-top: 14px;
+  color: var(--murekkep);
+  font-size: var(--y-govde);
+  line-height: 1.55;
+}
+
+.degerler__noktalar {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+}
+
+.degerler__noktalar i {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: #d9c79a;
+  transition: background-color 0.2s ease, width 0.2s ease;
+}
+
+.degerler__noktalar i.dolu {
+  width: 22px;
+  border-radius: 4px;
+  background: var(--altin);
+}
+
+/* Çalışma alanları: numaralı satırlar; dokununca açıklaması açılır. */
+.alanlar__baslik {
+  max-width: var(--sutun);
+  margin: 26px auto 6px;
+  font-size: var(--y-baslik);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+
+.alanlar {
+  max-width: var(--sutun);
+  margin: 0 auto;
+  list-style: none;
+}
+
+.alan {
+  border-bottom: 1px solid var(--cizgi);
+}
+
+.alan summary {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.alan summary::-webkit-details-marker {
+  display: none;
+}
+
+.alan__no {
+  flex: none;
+  width: 2.25rem;
+  color: var(--altin);
+  font-size: var(--y-etiket);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.alan__ad {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.alan summary .ikon {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: 12px;
+  color: var(--soluk);
+  transition: transform 0.2s ease;
+}
+
+.alan details[open] summary .ikon {
+  transform: rotate(180deg);
+}
+
+.alan details[open] .alan__ad {
+  color: var(--lacivert);
+}
+
+.alan p {
+  padding: 0 1.875rem 16px 2.25rem;
+  color: var(--soluk);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.bolum--hakkimizda .cizgili {
+  margin-top: 18px;
+}
+
+/* ───── Videolar ───── */
 
 .bolum--video {
   margin-top: 36px;
@@ -1227,6 +1479,46 @@ svg {
     font-size: 1.625rem;
   }
 
+  .bolum--hakkimizda {
+    padding: 4px 0 36px;
+  }
+
+  .amac,
+  .alanlar__baslik,
+  .alanlar {
+    max-width: none;
+  }
+
+  .amac__soz {
+    font-size: 2.125rem;
+  }
+
+  .alanlar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .degerler {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .ilke {
+    max-width: none;
+    margin: 0;
+  }
+
+  .degerler__noktalar {
+    display: none;
+  }
+
   .bolum--video {
     margin-top: 0;
     padding: 24px 24px 28px;
@@ -1268,6 +1560,26 @@ svg {
   }
 }
 
+/* İki video sütununun sığdığı genişlikte üç kart yan yana durur. */
+@media (min-width: 1232px) {
+  .degerler {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ilke {
+    padding: 22px 18px;
+  }
+
+  .ilke h3 {
+    font-size: 0.9375rem;
+    letter-spacing: 0.12em;
+  }
+
+  .ilke p {
+    font-size: 1rem;
+  }
+}
+
 @media (min-width: 1000px) and (min-height: 700px) {
   .bagis {
     position: sticky;
@@ -1290,6 +1602,10 @@ svg {
 
   .video__orta::before {
     forced-color-adjust: none;
+  }
+
+  .degerler__noktalar i.dolu {
+    background: Highlight;
   }
 
   .kahraman img,

@@ -377,6 +377,66 @@
   }
 
   /* ------------------------------------------------------------------
+     Hakkımızda kartları: yana kaydırırken alttaki noktalar hangi kartta olunduğunu gösterir.
+     ------------------------------------------------------------------ */
+
+  const degerler = document.querySelector('[data-degerler]');
+  const degerNoktalari = Array.from(document.querySelectorAll('[data-deger-noktalari] i'));
+
+  if (degerler && degerNoktalari.length) {
+    let noktaBekliyor = false;
+    const noktalariGuncelle = () => {
+      noktaBekliyor = false;
+      const kartlar = Array.from(degerler.children);
+      const sol = degerler.getBoundingClientRect().left;
+      let etkin = 0;
+      let enYakin = Infinity;
+      kartlar.forEach((kart, i) => {
+        const uzaklik = Math.abs(kart.getBoundingClientRect().left - sol);
+        if (uzaklik < enYakin) {
+          enYakin = uzaklik;
+          etkin = i;
+        }
+      });
+      // Sona kadar kaydırıldıysa son kart etkindir (son kart sola tam yaslanamayabilir).
+      if (degerler.scrollLeft + degerler.clientWidth >= degerler.scrollWidth - 4) etkin = kartlar.length - 1;
+      degerNoktalari.forEach((nokta, i) => nokta.classList.toggle('dolu', i === etkin));
+    };
+    degerler.addEventListener(
+      'scroll',
+      () => {
+        if (noktaBekliyor) return;
+        noktaBekliyor = true;
+        window.requestAnimationFrame(noktalariGuncelle);
+      },
+      { passive: true }
+    );
+  }
+
+  /* ------------------------------------------------------------------
+     Çalışma alanları: tek sütunlu düzende ilk beşi görünür, kalanı düğmeyle açılır.
+     Betik çalışmazsa hepsi görünür.
+     ------------------------------------------------------------------ */
+
+  const alanListesi = document.querySelector('[data-alanlar]');
+  const alanDugmesi = document.querySelector('[data-alanlar-dugme]');
+  const ILK_ALAN_SAYISI = 5;
+
+  if (alanListesi && alanDugmesi && !(window.matchMedia && window.matchMedia('(min-width: 1000px)').matches)) {
+    const gizlenenler = Array.from(alanListesi.children).slice(ILK_ALAN_SAYISI);
+    if (gizlenenler.length) {
+      for (const alan of gizlenenler) alan.hidden = true;
+      alanDugmesi.hidden = false;
+      alanDugmesi.addEventListener('click', () => {
+        for (const alan of gizlenenler) alan.hidden = false;
+        alanDugmesi.hidden = true;
+        const ilk = gizlenenler[0].querySelector('summary');
+        if (ilk) ilk.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------
      Videolar
 
      Liste videolar.txt dosyasından okunur (her satırda bir Instagram bağlantısı).
