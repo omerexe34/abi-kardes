@@ -1,0 +1,19 @@
+# VİDEOLAR
+#
+# Sayfada görünen Instagram videoları bu listeden gelir.
+#
+# Yeni video eklemek için:
+#   1. Instagram'da videoyu açın, "Paylaş" > "Bağlantıyı kopyala" deyin.
+#   2. Bağlantıyı aşağıya, listenin EN ÜSTÜNE yeni bir satır olarak yapıştırın.
+#   3. Dosyayı kaydedip siteye yükleyin.
+#
+# Her satırda tek bağlantı olmalı. Geçerli bir bağlantı şöyle görünür:
+#   https://www.instagram.com/reel/ABC123xyz/
+# İçinde "/share/" geçen bağlantılar, profil ve hikâye bağlantıları gösterilmez.
+#
+# En üstteki video sayfada ilk sırada görünür.
+# Bir videoyu kaldırmak için satırını silin.
+# "#" ile başlayan satırlar (bu açıklamalar gibi) dikkate alınmaz.
+
+https://www.instagram.com/reel/DgnNuKzgdEI/
+https://www.instagram.com/reel/DgaXC0eNnsx/
