@@ -357,6 +357,11 @@ svg {
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
+/* Euro/Dolar kartında son satır (SWIFT) düğmelidir; halka düğmenin arkasından geçmesin. */
+.kart:has(.satir[data-doviz]:not([hidden]))::after {
+  display: none;
+}
+
 .kart > :not(.gizli) {
   position: relative;
   z-index: 1;
@@ -381,6 +386,82 @@ svg {
   font-size: var(--y-etiket);
   line-height: 1.4;
   text-wrap: balance;
+}
+
+/* Hesap seçici: TL, Euro, Dolar. Seçili olan beyaz zeminde, lacivert yazıyla. */
+.para {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(1, 16, 46, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.para__secenek {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Gerçek radyo düğmesi görünmez ama yerindedir: klavye (ok tuşları) ve ekran okuyucu onu kullanır. */
+.para__secenek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.para__secenek span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.375rem;
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-width: 0;
+  border-radius: 10px;
+  color: #dce8f7;
+  font-size: var(--y-etiket);
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.para__secenek b {
+  color: var(--kart-odak);
+  font-weight: 700;
+  transition: color 0.2s ease;
+}
+
+.para__secenek:hover input:not(:checked) + span {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.para__secenek input:checked + span {
+  background: #fff;
+  color: var(--lacivert);
+  box-shadow: 0 2px 8px -3px rgba(0, 8, 30, 0.55);
+}
+
+.para__secenek input:checked + span b {
+  color: var(--gok);
+}
+
+.para__secenek input:focus-visible + span {
+  outline: 2px solid var(--kart-odak);
+  outline-offset: 2px;
 }
 
 /* İlerleme noktaları: kopyalanan her bilgi için biri dolar. */
@@ -828,6 +909,17 @@ svg {
 
 .betiksiz .satir .iban {
   min-height: 0;
+}
+
+/* Betik yoksa hesap seçici çalışmaz: üç IBAN alt alta, kendi etiketleriyle görünür. */
+.betiksiz .satir--iban[hidden],
+.betiksiz .satir[data-doviz][hidden] {
+  display: grid !important;
+}
+
+.betiksiz .satir--iban + .satir--iban {
+  padding-top: 13px;
+  border-top: 1px solid var(--kart-cizgi);
 }
 
 /* ───── Hakkımızda: vizyon, misyon, temel değerler ─────
@@ -1493,14 +1585,30 @@ svg {
 }
 
 /* Kısa ve dar ekranlar: üst alan küçülür ki "IBAN'ı kopyala" düğmesi ilk ekranda görünsün. */
-@media (max-width: 374px) and (max-height: 620px) {
+@media (max-width: 389px) and (max-height: 620px) {
   .kahraman {
-    padding-top: calc(14px + env(safe-area-inset-top));
-    padding-bottom: 14px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: 12px;
   }
 
   .kahraman img {
-    height: 84px;
+    height: 72px;
+  }
+
+  .kart {
+    padding-top: 18px;
+  }
+
+  .kart__not {
+    display: none;
+  }
+
+  .kart__bas {
+    margin-bottom: 14px;
+  }
+
+  .para {
+    margin-bottom: 14px;
   }
 
   .kahraman__soz {
@@ -1508,6 +1616,17 @@ svg {
   }
 
   .kahraman__alt {
+    display: none;
+  }
+}
+
+/* Çok kısa ekranlar (eski küçük telefonlar, araç çubukları açıkken): slogan da kalkar. */
+@media (max-width: 389px) and (max-height: 500px) {
+  .kahraman img {
+    height: 60px;
+  }
+
+  .kahraman__soz {
     display: none;
   }
 }
@@ -1769,7 +1888,10 @@ svg {
   }
 }
 
-@media (min-width: 1000px) and (min-height: 700px) {
+/* Kart yalnızca ekrana tümüyle sığdığında sabit kalır; daha alçak pencerede sayfayla birlikte kayar
+   (altı ekranın dışında kalıp ulaşılamaz olmasın). Eşikler em cinsindendir: tarayıcıda yazı büyütülünce
+   kart da eşik de birlikte büyür (16px yazıda 920px ve 816px; Euro/Dolar kartının boyuna göre). */
+@media (min-width: 1000px) and (min-height: 57.5em) {
   .bagis {
     position: sticky;
     top: 5.5rem;
@@ -1777,7 +1899,7 @@ svg {
 }
 
 /* Alçak dizüstü pencereleri: kart sıkışır ama ekranda sabit kalır. */
-@media (min-width: 1000px) and (min-height: 620px) and (max-height: 699px) {
+@media (min-width: 1000px) and (min-height: 51em) and (max-height: 57.4999em) {
   .bagis {
     position: sticky;
     top: 4.75rem;
@@ -1789,6 +1911,14 @@ svg {
 
   .kart__not {
     margin-bottom: 10px;
+  }
+
+  .para {
+    margin-bottom: 12px;
+  }
+
+  .para__secenek span {
+    min-height: 2.375rem;
   }
 
   .satir {
@@ -1839,6 +1969,14 @@ svg {
   .ilerleme__noktalar i.dolu {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+
+  .para__secenek span {
+    border: 1px solid transparent;
+  }
+
+  .para__secenek input:checked + span {
+    border: 2px solid Highlight;
   }
 
   .video__orta::before {

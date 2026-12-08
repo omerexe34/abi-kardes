@@ -28,6 +28,14 @@
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/public-sans-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<!-- JavaScript kapalıysa hesap seçici çalışmaz: üç IBAN alt alta, tek parça ve elle kopyalanabilir görünür. -->
+<noscript><style>
+.satir--iban[hidden], .satir[data-doviz][hidden] { display: grid !important; }
+.satir--iban + .satir--iban { padding-top: 13px; border-top: 1px solid var(--kart-cizgi); }
+.iban__gruplar, .iban .gizli, .satir .eylem { display: none; }
+.iban__duz { display: block !important; }
+.satir .iban { min-height: 0; }
+</style></noscript>
 </head>
 <body id="ust">
 
@@ -95,10 +103,17 @@
         <h2 id="b-bagis">Bağış bilgileri</h2>
       </div>
 
+      <!-- Hesap seçimi: üç IBAN aynı yerde, biri görünür. Betik yoksa seçici gizli kalır, üç IBAN alt alta görünür. -->
+      <div class="para" role="radiogroup" aria-label="Hesap para birimi" data-para-secici hidden>
+        <label class="para__secenek"><input type="radio" name="para" value="try" autocomplete="off" checked><span><b aria-hidden="true">₺</b> TL</span></label>
+        <label class="para__secenek"><input type="radio" name="para" value="eur" autocomplete="off"><span><b aria-hidden="true">€</b> Euro</span></label>
+        <label class="para__secenek"><input type="radio" name="para" value="usd" autocomplete="off"><span><b aria-hidden="true">$</b> Dolar</span></label>
+      </div>
+
       <dl class="dekont">
 
-        <div class="satir satir--iban" data-kopyala="TR540001002778984942345001" data-bildirim="IBAN kopyalandı. Banka uygulamanıza yapıştırın." data-kaynak="iban-duz" data-ad="iban">
-          <dt>IBAN<span class="gizli satir__kopyalandi">kopyalandı</span></dt>
+        <div class="satir satir--iban" data-para="try" data-etiket="TL IBAN" data-kopyala="TR540001002778984942345001" data-bildirim="TL IBAN kopyalandı. Banka uygulamanıza yapıştırın." data-kaynak="iban-duz" data-ad="iban">
+          <dt>TL IBAN<span class="gizli satir__kopyalandi">kopyalandı</span></dt>
           <dd class="deger iban" translate="no">
             <span class="iban__gruplar" aria-hidden="true"><span class="g">TR54</span><span class="g">0001</span><span class="g">0027</span><span class="g">7898</span><span class="g">4942</span><span class="g">3450</span><span class="g">01</span><span class="g g--bos"></span></span>
             <span class="gizli">TR54 0001 0027 7898 4942 3450 01</span>
@@ -108,8 +123,44 @@
             <button type="button" class="dugme">
               <svg class="ikon ikon--kopya" width="22" height="22" aria-hidden="true"><use href="#i-kopya"/></svg>
               <svg class="ikon ikon--tamam" width="22" height="22" aria-hidden="true"><use href="#i-tamam"/></svg>
-              <span class="durum durum--hazir">IBAN’ı kopyala</span>
-              <span class="durum durum--tamam" hidden><b>IBAN kopyalandı</b> <small>Banka uygulamanıza yapıştırın</small></span>
+              <span class="durum durum--hazir">TL IBAN’ı kopyala</span>
+              <span class="durum durum--tamam" hidden><b>TL IBAN kopyalandı</b> <small>Banka uygulamanıza yapıştırın</small></span>
+              <span class="durum durum--hata" hidden><b>Kopyalanamadı</b> <small>IBAN’a basılı tutup kopyalayın</small></span>
+            </button>
+          </dd>
+        </div>
+
+        <div class="satir satir--iban" data-para="eur" data-etiket="Euro IBAN" data-kopyala="TR970001002778984942345003" data-bildirim="Euro IBAN kopyalandı. Banka uygulamanıza yapıştırın." data-kaynak="iban-duz-eur" data-ad="iban-eur" hidden>
+          <dt>Euro IBAN<span class="gizli satir__kopyalandi">kopyalandı</span></dt>
+          <dd class="deger iban" translate="no">
+            <span class="iban__gruplar" aria-hidden="true"><span class="g">TR97</span><span class="g">0001</span><span class="g">0027</span><span class="g">7898</span><span class="g">4942</span><span class="g">3450</span><span class="g">03</span><span class="g g--bos"></span></span>
+            <span class="gizli">TR97 0001 0027 7898 4942 3450 03</span>
+            <span class="iban__duz" id="iban-duz-eur" hidden>TR970001002778984942345003</span>
+          </dd>
+          <dd class="eylem">
+            <button type="button" class="dugme">
+              <svg class="ikon ikon--kopya" width="22" height="22" aria-hidden="true"><use href="#i-kopya"/></svg>
+              <svg class="ikon ikon--tamam" width="22" height="22" aria-hidden="true"><use href="#i-tamam"/></svg>
+              <span class="durum durum--hazir">Euro IBAN’ı kopyala</span>
+              <span class="durum durum--tamam" hidden><b>Euro IBAN kopyalandı</b> <small>Banka uygulamanıza yapıştırın</small></span>
+              <span class="durum durum--hata" hidden><b>Kopyalanamadı</b> <small>IBAN’a basılı tutup kopyalayın</small></span>
+            </button>
+          </dd>
+        </div>
+
+        <div class="satir satir--iban" data-para="usd" data-etiket="Dolar IBAN" data-kopyala="TR270001002778984942345002" data-bildirim="Dolar IBAN kopyalandı. Banka uygulamanıza yapıştırın." data-kaynak="iban-duz-usd" data-ad="iban-usd" hidden>
+          <dt>Dolar IBAN<span class="gizli satir__kopyalandi">kopyalandı</span></dt>
+          <dd class="deger iban" translate="no">
+            <span class="iban__gruplar" aria-hidden="true"><span class="g">TR27</span><span class="g">0001</span><span class="g">0027</span><span class="g">7898</span><span class="g">4942</span><span class="g">3450</span><span class="g">02</span><span class="g g--bos"></span></span>
+            <span class="gizli">TR27 0001 0027 7898 4942 3450 02</span>
+            <span class="iban__duz" id="iban-duz-usd" hidden>TR270001002778984942345002</span>
+          </dd>
+          <dd class="eylem">
+            <button type="button" class="dugme">
+              <svg class="ikon ikon--kopya" width="22" height="22" aria-hidden="true"><use href="#i-kopya"/></svg>
+              <svg class="ikon ikon--tamam" width="22" height="22" aria-hidden="true"><use href="#i-tamam"/></svg>
+              <span class="durum durum--hazir">Dolar IBAN’ı kopyala</span>
+              <span class="durum durum--tamam" hidden><b>Dolar IBAN kopyalandı</b> <small>Banka uygulamanıza yapıştırın</small></span>
               <span class="durum durum--hata" hidden><b>Kopyalanamadı</b> <small>IBAN’a basılı tutup kopyalayın</small></span>
             </button>
           </dd>
@@ -144,6 +195,25 @@
         <div class="satir">
           <dt>Banka</dt>
           <dd class="deger">T.C. Ziraat Bankası</dd>
+        </div>
+
+        <div class="satir">
+          <dt>Şube kodu</dt>
+          <dd class="deger" translate="no">2778</dd>
+        </div>
+
+        <!-- SWIFT yalnızca yurt dışı havalesinde gerekir: Euro ya da Dolar seçilince görünür. -->
+        <div class="satir" data-kopyala="TCTRVBAA" data-bildirim="SWIFT kodu kopyalandı." data-kaynak="swift" data-ad="swift" data-doviz hidden>
+          <dt>SWIFT kodu<span class="gizli satir__kopyalandi">kopyalandı</span></dt>
+          <dd class="deger" id="swift" translate="no">TCTRVBAA</dd>
+          <dd class="eylem">
+            <button type="button" class="kopya" aria-label="SWIFT kodunu kopyala">
+              <svg class="ikon ikon--kopya" width="18" height="18" aria-hidden="true"><use href="#i-kopya"/></svg>
+              <span class="durum durum--hazir">Kopyala</span>
+              <span class="durum durum--tamam" hidden>Kopyalandı</span>
+              <span class="durum durum--hata" hidden>Kopyalanamadı</span>
+            </button>
+          </dd>
         </div>
 
       </dl>
